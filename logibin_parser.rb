@@ -1,5 +1,40 @@
 # frozen_string_literal: true
 
+require 'optparse'
+
+SCRIPT_DESCRIPTION = <<~DESCRIPTION
+  This script is designed to read a binary file or IOStream and interpret messages
+  from it following a predetermined specification.
+
+  The following specification is used:
+  First 4 bytes are an Inte32LE that dictates the PAYLOAD_SIZE in bytes.
+  Next 4 bytes are an Int32LE that tells us the SEQUENCE_NUMBER of the MESSAGE.
+  Next X bytes are a String MESSAGE, where X is the PAYLOAD_SIZE.
+
+  The input is read following this specification until an EOF is reached. If EOF
+  is reached before the message portion of the specification, the message length
+  and sequence number are discarded. Otherwise the message is printed until EOF.
+
+  Multiple files can be read together in order that they're provided, and the
+  STDIN IOStream can be read alongside files by specifying '-' as an argument.
+  eg. `ruby #{$PROGRAM_NAME} file_1 file_2 -`
+DESCRIPTION
+
+OptionParser.new do |parser|
+  parser.banner = "Usage: ruby #{$PROGRAM_NAME} [OPTIONS] [FILES] [-]"
+  parser.separator ''
+  parser.separator 'DESCRIPTION'
+  parser.separator SCRIPT_DESCRIPTION
+  parser.separator ''
+  parser.separator ''
+  parser.separator 'OPTIONS'
+
+  parser.on_tail('-h', '--help', 'Show this message') do
+    puts parser
+    exit
+  end
+end.parse!
+
 ARGV.each do |filename|
   # Ignore `-` as it allows meshing arguments with piped files
   next if filename == '-'
