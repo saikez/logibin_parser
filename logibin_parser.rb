@@ -63,6 +63,8 @@ begin
 
     puts "#{payload_size}\t\t#{sequence_number}\t\t#{message}"
   end
+rescue Errno::EACCES
+  $stderr.puts "Error: Can't open file: permission denied"
 rescue IOError => e
   puts "An Error Occurred #{e.message}"
 rescue Interrupt
