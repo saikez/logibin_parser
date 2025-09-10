@@ -17,6 +17,8 @@ begin
   end
 rescue IOError => e
   puts "An Error Occurred #{e.message}"
+rescue Interrupt
+  exit 130
 ensure
   ARGF.close
 end
