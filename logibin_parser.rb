@@ -35,6 +35,7 @@ OptionParser.new do |parser|
   end
 end.parse!
 
+# Check remaining arguments are files
 ARGV.each do |filename|
   # Ignore `-` as it allows meshing arguments with piped files
   next if filename == '-'
@@ -50,9 +51,9 @@ begin
   puts "Message Length\tSequence Number\tMessage"
 
   loop do
-    # Get first 4 bytes as Int32(Little Endian)
+    # Get first 4 bytes as Int32(Little Endian) or nil if empty
     payload_size = Integer(ARGF.read(4)&.unpack1('V'), exception: false)
-    # Get next 4 bytes as Int32(Little Endian)
+    # Get next 4 bytes as Int32(Little Endian) or nil if empty
     sequence_number = Integer(ARGF.read(4)&.unpack1('V'), exception: false)
 
     exit unless payload_size && sequence_number
