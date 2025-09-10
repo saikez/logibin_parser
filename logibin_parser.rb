@@ -4,8 +4,10 @@ begin
   puts "Message Length\tSequence Number\tMessage"
 
   loop do
-    payload_size = file.read(4)&.unpack1('V') # https://www.apidock.com/ruby/String/unpack
-    sequence_number = file.read(4)&.unpack1('V') # Get next 4 bytes as Int32(Little Endian)
+    # https://www.apidock.com/ruby/String/unpack
+    payload_size = Integer(file.read(4)&.unpack1('V'), exception: false)
+    # Get next 4 bytes as Int32(Little Endian)
+    sequence_number = Integer(file.read(4)&.unpack1('V'), exception: false)
 
     exit unless payload_size && sequence_number
 
