@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 begin
   puts "Message Length\tSequence Number\tMessage"
 
