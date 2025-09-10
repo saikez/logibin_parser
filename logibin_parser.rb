@@ -1,10 +1,21 @@
 # frozen_string_literal: true
 
+ARGV.each do |filename|
+  # Ignore `-` as it allows meshing arguments with piped files
+  next if filename == '-'
+
+  unless File.file? filename
+    $stderr.puts "Error: `#{filename}` does not exist"
+
+    exit 1
+  end
+end
+
 begin
   puts "Message Length\tSequence Number\tMessage"
 
   loop do
-    # https://www.apidock.com/ruby/String/unpack
+    # Get first 4 bytes as Int32(Little Endian)
     payload_size = Integer(ARGF.read(4)&.unpack1('V'), exception: false)
     # Get next 4 bytes as Int32(Little Endian)
     sequence_number = Integer(ARGF.read(4)&.unpack1('V'), exception: false)
