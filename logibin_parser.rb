@@ -20,6 +20,8 @@ SCRIPT_DESCRIPTION = <<~DESCRIPTION.freeze
   eg. `ruby #{$PROGRAM_NAME} file_1 file_2 -`
 DESCRIPTION
 
+options = {}
+
 OptionParser.new do |parser|
   parser.banner = "Usage: ruby #{$PROGRAM_NAME} [OPTIONS] [FILES] [-]"
   parser.separator ''
@@ -28,6 +30,10 @@ OptionParser.new do |parser|
   parser.separator ''
   parser.separator ''
   parser.separator 'OPTIONS'
+
+  parser.on('-o', '--output FILE', 'File to output results to') do |output_file|
+    options[:output_file] = output_file
+  end
 
   parser.on_tail('-h', '--help', 'Show this message') do
     puts parser
@@ -46,7 +52,11 @@ ARGV.each do |filename|
 end
 
 begin
-  puts "Message Length\tSequence Number\tMessage"
+  output_file = File.new(options[:output_file], 'w') if options[:output_file]
+
+  header_message = "Message Length\tSequence Number\tMessage"
+  output_file << "#{header_message}\n" if options[:output_file]
+  puts header_message
 
   loop do
     # Get first 4 bytes as Int32(Little Endian) or nil if empty
@@ -60,7 +70,10 @@ begin
     # Make multiline messages look nice
     message = unformatted_message&.split(/\r?\n|\r\n?/)&.join("\r\n\t\t\t\t")
 
-    puts "#{payload_size}\t\t#{sequence_number}\t\t#{message}"
+    payload = "#{payload_size}\t\t#{sequence_number}\t\t#{message}"
+
+    output_file << "#{payload}\n" if options[:output_file]
+    puts payload
   end
 rescue Errno::EACCES
   warn "Error: Can't open file: permission denied"
@@ -69,5 +82,6 @@ rescue IOError => e
 rescue Interrupt
   exit 130
 ensure
+  output_file&.close
   ARGF.close
 end
