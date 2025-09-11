@@ -3,6 +3,7 @@
 require_relative 'lib/payload'
 require 'optparse'
 
+ORDER_OPTIONS = %w[asc desc].freeze
 SCRIPT_DESCRIPTION = <<~DESCRIPTION.freeze
   This script is designed to read a binary file or IOStream and interpret messages
   from it following a predetermined specification.
@@ -44,6 +45,15 @@ OptionParser.new do |parser|
     options[:compact] = true
   end
 
+  parser.on(
+    '-z',
+    '--order-size ORDER',
+    ORDER_OPTIONS,
+    "Order payloads by size. Valid options: #{ORDER_OPTIONS.join(', ')}"
+  ) do |order|
+    options[:order_size] = order
+  end
+
   parser.on_tail('-h', '--help', 'Show this message') do
     puts parser
     exit
@@ -62,12 +72,7 @@ end
 
 begin
   output_file = File.new(options[:output_file], 'w') if options[:output_file]
-
-  unless options[:compact]
-    header_message = Payload.HEADER_MESSAGE
-    output_file << "#{header_message}\n" if options[:output_file]
-    puts header_message unless options[:no_stdout]
-  end
+  payloads = []
 
   loop do
     # Get first 4 bytes as Int32(Little Endian) or nil if empty
@@ -75,10 +80,24 @@ begin
     # Get next 4 bytes as Int32(Little Endian) or nil if empty
     sequence_number = Integer(ARGF.read(4)&.unpack1('V'), exception: false)
 
-    exit unless payload_size && sequence_number
+    break unless payload_size && sequence_number
 
     message = ARGF.read(payload_size) # Get next X byes where X is message_length
-    payload = Payload.new(payload_size, sequence_number, message)
+    payloads << Payload.new(payload_size, sequence_number, message)
+  end
+
+  exit if payloads.empty?
+
+  unless options[:compact]
+    header_message = Payload::HEADER_MESSAGE
+    output_file << "#{header_message}\n" if options[:output_file]
+    puts header_message unless options[:no_stdout]
+  end
+
+  payloads.sort_by!(&:size) if options[:order_size]
+  payloads.reverse! if options[:order_size] == 'desc'
+
+  payloads.each do |payload|
     output = payload.to_s(options)
 
     output_file << "#{output}\n" if options[:output_file]
