@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'lib/payload'
 require 'optparse'
 
 SCRIPT_DESCRIPTION = <<~DESCRIPTION.freeze
@@ -63,7 +64,7 @@ begin
   output_file = File.new(options[:output_file], 'w') if options[:output_file]
 
   unless options[:compact]
-    header_message = "#{'Message Length'.ljust(16)}#{'Sequence Number'.ljust(16)}Message"
+    header_message = Payload.HEADER_MESSAGE
     output_file << "#{header_message}\n" if options[:output_file]
     puts header_message unless options[:no_stdout]
   end
@@ -77,17 +78,11 @@ begin
     exit unless payload_size && sequence_number
 
     message = ARGF.read(payload_size) # Get next X byes where X is message_length
+    payload = Payload.new(payload_size, sequence_number, message)
+    output = payload.to_s(options)
 
-    unless options[:compact]
-      payload_size = payload_size.to_s.ljust(15)
-      sequence_number = sequence_number.to_s.ljust(15)
-      message = message&.split(/\r?\n|\r\n?/)&.join("\n#{' ' * 32}")
-    end
-
-    payload = "#{payload_size} #{sequence_number} #{message}"
-
-    output_file << "#{payload}\n" if options[:output_file]
-    puts payload unless options[:no_stdout]
+    output_file << "#{output}\n" if options[:output_file]
+    puts output unless options[:no_stdout]
   end
 rescue Errno::EACCES
   warn "Error: Can't open file: permission denied"
