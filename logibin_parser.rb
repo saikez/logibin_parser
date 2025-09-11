@@ -39,6 +39,10 @@ OptionParser.new do |parser|
     options[:no_stdout] = true
   end
 
+  parser.on('-c', '--compact', 'Makes output compact to save space') do
+    options[:compact] = true
+  end
+
   parser.on_tail('-h', '--help', 'Show this message') do
     puts parser
     exit
@@ -58,9 +62,11 @@ end
 begin
   output_file = File.new(options[:output_file], 'w') if options[:output_file]
 
-  header_message = "Message Length\tSequence Number\tMessage"
-  output_file << "#{header_message}\n" if options[:output_file]
-  puts header_message unless options[:no_stdout]
+  unless options[:compact]
+    header_message = "#{'Message Length'.ljust(16)}#{'Sequence Number'.ljust(16)}Message"
+    output_file << "#{header_message}\n" if options[:output_file]
+    puts header_message unless options[:no_stdout]
+  end
 
   loop do
     # Get first 4 bytes as Int32(Little Endian) or nil if empty
@@ -70,11 +76,15 @@ begin
 
     exit unless payload_size && sequence_number
 
-    unformatted_message = ARGF.read(payload_size) # Get next X byes where X is message_length
-    # Make multiline messages look nice
-    message = unformatted_message&.split(/\r?\n|\r\n?/)&.join("\r\n\t\t\t\t")
+    message = ARGF.read(payload_size) # Get next X byes where X is message_length
 
-    payload = "#{payload_size}\t\t#{sequence_number}\t\t#{message}"
+    unless options[:compact]
+      payload_size = payload_size.to_s.ljust(15)
+      sequence_number = sequence_number.to_s.ljust(15)
+      message = message&.split(/\r?\n|\r\n?/)&.join("\n#{' ' * 32}")
+    end
+
+    payload = "#{payload_size} #{sequence_number} #{message}"
 
     output_file << "#{payload}\n" if options[:output_file]
     puts payload unless options[:no_stdout]
