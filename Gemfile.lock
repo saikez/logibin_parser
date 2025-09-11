@@ -1,6 +1,7 @@
 GEM
   remote: https://rubygems.org/
   specs:
+    json (2.13.2)
     optparse (0.6.0)
 
 PLATFORMS
@@ -8,6 +9,7 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
+  json
   optparse
 
 BUNDLED WITH

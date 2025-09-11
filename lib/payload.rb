@@ -3,8 +3,6 @@
 # A single payload object that stores the payload size, sequence number, and message
 #
 class Payload
-  HEADER_MESSAGE = "#{'Message Length'.ljust(16)}#{'Sequence Number'.ljust(16)}Message".freeze
-
   attr_reader :size, :sequence_number, :message
 
   def initialize(size, sequence_number, message)
@@ -17,6 +15,14 @@ class Payload
     return pretty_to_s unless options[:compact]
 
     "#{size} #{sequence_number} #{message}"
+  end
+
+  def to_hash
+    {
+      size: size,
+      sequence_number: sequence_number,
+      message: message
+    }
   end
 
   private

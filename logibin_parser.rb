@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require_relative 'lib/payload'
+require_relative 'lib/payload_collection'
 require 'optparse'
 
+FORMAT_OPTIONS = %w[default json].freeze
 ORDER_OPTIONS = %w[asc desc].freeze
 SCRIPT_DESCRIPTION = <<~DESCRIPTION.freeze
   This script is designed to read a binary file or IOStream and interpret messages
@@ -22,7 +24,7 @@ SCRIPT_DESCRIPTION = <<~DESCRIPTION.freeze
   eg. `ruby #{$PROGRAM_NAME} file_1 file_2 -`
 DESCRIPTION
 
-options = {}
+options = { output_format: 'default' }
 
 OptionParser.new do |parser|
   parser.banner = "Usage: ruby #{$PROGRAM_NAME} [OPTIONS] [FILES] [-]"
@@ -46,13 +48,22 @@ OptionParser.new do |parser|
   end
 
   parser.on(
+    '-f',
+    '--output-format FORMAT',
+    FORMAT_OPTIONS,
+    "Format of output. Valid options: #{FORMAT_OPTIONS}"
+  ) do |output_format|
+    options[:output_format] = output_format
+  end
+
+  parser.on(
     '-s',
     '--order-sequence ORDER',
     ORDER_OPTIONS,
     "Order payloads by sequence number. Valid options: #{ORDER_OPTIONS.join(', ')}"
   ) do |order|
-    options[:order_first] ||= 'sequence'
-    options[:order_sequence] = order
+    options[:order_operations] ||= []
+    options[:order_operations] << { sequence: order }
   end
 
   parser.on(
@@ -61,8 +72,8 @@ OptionParser.new do |parser|
     ORDER_OPTIONS,
     "Order payloads by size. Valid options: #{ORDER_OPTIONS.join(', ')}"
   ) do |order|
-    options[:order_first] ||= 'size'
-    options[:order_size] = order
+    options[:order_operations] ||= []
+    options[:order_operations] << { size: order }
   end
 
   parser.on_tail('-h', '--help', 'Show this message') do
@@ -81,23 +92,9 @@ ARGV.each do |filename|
   exit 1
 end
 
-def order_size(payloads, options = {})
-  return payloads unless options[:order_size]
-
-  payloads.sort_by!(&:size)
-  payloads.reverse! if options[:order_size] == 'desc'
-end
-
-def order_sequence(payloads, options = {})
-  return payloads unless options[:order_sequence]
-
-  payloads.sort_by!(&:sequence_number)
-  payloads.reverse! if options[:order_sequence] == 'desc'
-end
-
 begin
   output_file = File.new(options[:output_file], 'w') if options[:output_file]
-  payloads = []
+  payloads = PayloadCollection.new
 
   loop do
     # Get first 4 bytes as Int32(Little Endian) or nil if empty
@@ -113,28 +110,12 @@ begin
 
   exit if payloads.empty?
 
-  unless options[:compact]
-    header_message = Payload::HEADER_MESSAGE
-    output_file << "#{header_message}\n" if options[:output_file]
-    puts header_message unless options[:no_stdout]
-  end
+  payloads.order!(options[:order_operations])
 
-  if options[:order_first]
-    if options[:order_first] == 'size'
-      order_size(payloads, options)
-      order_sequence(payloads, options)
-    elsif options[:order_first] == 'sequence'
-      order_sequence(payloads, options)
-      order_size(payloads, options)
-    end
-  end
+  output = payloads.to_output(options)
 
-  payloads.each do |payload|
-    output = payload.to_s(options)
-
-    output_file << "#{output}\n" if options[:output_file]
-    puts output unless options[:no_stdout]
-  end
+  output_file << "#{output}\n" if options[:output_file]
+  puts output unless options[:no_stdout]
 rescue Errno::EACCES
   warn "Error: Can't open file: permission denied"
 rescue IOError => e
