@@ -35,6 +35,10 @@ OptionParser.new do |parser|
     options[:output_file] = output_file
   end
 
+  parser.on('-n', '--no-stdout', 'Disable printing results to STDOUT') do
+    options[:no_stdout] = true
+  end
+
   parser.on_tail('-h', '--help', 'Show this message') do
     puts parser
     exit
@@ -56,7 +60,7 @@ begin
 
   header_message = "Message Length\tSequence Number\tMessage"
   output_file << "#{header_message}\n" if options[:output_file]
-  puts header_message
+  puts header_message unless options[:no_stdout]
 
   loop do
     # Get first 4 bytes as Int32(Little Endian) or nil if empty
@@ -73,7 +77,7 @@ begin
     payload = "#{payload_size}\t\t#{sequence_number}\t\t#{message}"
 
     output_file << "#{payload}\n" if options[:output_file]
-    puts payload
+    puts payload unless options[:no_stdout]
   end
 rescue Errno::EACCES
   warn "Error: Can't open file: permission denied"
