@@ -46,11 +46,22 @@ OptionParser.new do |parser|
   end
 
   parser.on(
+    '-s',
+    '--order-sequence ORDER',
+    ORDER_OPTIONS,
+    "Order payloads by sequence number. Valid options: #{ORDER_OPTIONS.join(', ')}"
+  ) do |order|
+    options[:order_first] ||= 'sequence'
+    options[:order_sequence] = order
+  end
+
+  parser.on(
     '-z',
     '--order-size ORDER',
     ORDER_OPTIONS,
     "Order payloads by size. Valid options: #{ORDER_OPTIONS.join(', ')}"
   ) do |order|
+    options[:order_first] ||= 'size'
     options[:order_size] = order
   end
 
@@ -68,6 +79,20 @@ ARGV.each do |filename|
 
   warn "Error: `#{filename}` does not exist"
   exit 1
+end
+
+def order_size(payloads, options = {})
+  return payloads unless options[:order_size]
+
+  payloads.sort_by!(&:size)
+  payloads.reverse! if options[:order_size] == 'desc'
+end
+
+def order_sequence(payloads, options = {})
+  return payloads unless options[:order_sequence]
+
+  payloads.sort_by!(&:sequence_number)
+  payloads.reverse! if options[:order_sequence] == 'desc'
 end
 
 begin
@@ -94,8 +119,15 @@ begin
     puts header_message unless options[:no_stdout]
   end
 
-  payloads.sort_by!(&:size) if options[:order_size]
-  payloads.reverse! if options[:order_size] == 'desc'
+  if options[:order_first]
+    if options[:order_first] == 'size'
+      order_size(payloads, options)
+      order_sequence(payloads, options)
+    elsif options[:order_first] == 'sequence'
+      order_sequence(payloads, options)
+      order_size(payloads, options)
+    end
+  end
 
   payloads.each do |payload|
     output = payload.to_s(options)
