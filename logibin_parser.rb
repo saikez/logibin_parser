@@ -2,7 +2,7 @@
 
 require 'optparse'
 
-SCRIPT_DESCRIPTION = <<~DESCRIPTION
+SCRIPT_DESCRIPTION = <<~DESCRIPTION.freeze
   This script is designed to read a binary file or IOStream and interpret messages
   from it following a predetermined specification.
 
@@ -39,12 +39,10 @@ end.parse!
 ARGV.each do |filename|
   # Ignore `-` as it allows meshing arguments with piped files
   next if filename == '-'
+  next if File.file? filename
 
-  unless File.file? filename
-    $stderr.puts "Error: `#{filename}` does not exist"
-
-    exit 1
-  end
+  warn "Error: `#{filename}` does not exist"
+  exit 1
 end
 
 begin
@@ -65,7 +63,7 @@ begin
     puts "#{payload_size}\t\t#{sequence_number}\t\t#{message}"
   end
 rescue Errno::EACCES
-  $stderr.puts "Error: Can't open file: permission denied"
+  warn "Error: Can't open file: permission denied"
 rescue IOError => e
   puts "An Error Occurred #{e.message}"
 rescue Interrupt
