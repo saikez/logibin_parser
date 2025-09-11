@@ -3,6 +3,7 @@ GEM
   specs:
     json (2.13.2)
     optparse (0.6.0)
+    yaml (0.4.0)
 
 PLATFORMS
   ruby
@@ -11,6 +12,7 @@ PLATFORMS
 DEPENDENCIES
   json
   optparse
+  yaml
 
 BUNDLED WITH
    2.6.9

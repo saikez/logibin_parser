@@ -4,7 +4,7 @@ require_relative 'lib/payload'
 require_relative 'lib/payload_collection'
 require 'optparse'
 
-FORMAT_OPTIONS = %w[default json].freeze
+FORMAT_OPTIONS = %w[default json yaml].freeze
 ORDER_OPTIONS = %w[asc desc].freeze
 SCRIPT_DESCRIPTION = <<~DESCRIPTION.freeze
   This script is designed to read a binary file or IOStream and interpret messages

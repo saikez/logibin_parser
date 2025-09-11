@@ -2,6 +2,7 @@
 
 require_relative 'payload'
 require 'json'
+require 'yaml'
 
 # PayloadCollection is an array wrapper with specific functionality for Payload items
 #
@@ -40,6 +41,8 @@ class PayloadCollection < Array
     case options[:output_format]
     when 'json'
       json_output(options)
+    when 'yaml'
+      yaml_output
     else
       default_output(options)
     end
@@ -61,5 +64,9 @@ class PayloadCollection < Array
     return JSON.pretty_generate(output_hash) unless options[:compact]
 
     output_hash.to_json
+  end
+
+  def yaml_output
+    to_yaml
   end
 end
