@@ -25,6 +25,10 @@ class Payload
     }
   end
 
+  def to_csv
+    [size, sequence_number, csv_compatible_message]
+  end
+
   private
 
   def pretty_to_s
@@ -33,5 +37,12 @@ class Payload
     pretty_message = message.split(/\r?\n|\r\n?/).join("\n#{' ' * 32}")
 
     "#{pretty_size} #{pretty_sequence_number} #{pretty_message}"
+  end
+
+  # Replace newline characters with escaped versions
+  def csv_compatible_message
+    message.gsub('"', '\"')
+           .gsub("\r", '\\r')
+           .gsub("\n", '\\n')
   end
 end

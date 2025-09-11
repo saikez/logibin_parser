@@ -3,11 +3,13 @@
 require_relative 'payload'
 require 'json'
 require 'yaml'
+require 'csv'
 
 # PayloadCollection is an array wrapper with specific functionality for Payload items
 #
 class PayloadCollection < Array
-  HEADER_MESSAGE = "#{'Message Length'.ljust(16)}#{'Sequence Number'.ljust(16)}Message".freeze
+  HEADER_MESSAGE = "#{'Message Length'.ljust(16)}#{'Sequence Number'.ljust(16)}Message\n".freeze
+  CSV_HEADER = ['Message Length', 'Sequence Number', 'Message'].freeze
 
   def <<(item)
     raise ArgumentError "#{item} is not a Payload" unless item.is_a?(Payload)
@@ -39,6 +41,8 @@ class PayloadCollection < Array
 
   def to_output(options = {})
     case options[:output_format]
+    when 'csv'
+      csv_output(options)
     when 'json'
       json_output(options)
     when 'yaml'
@@ -51,14 +55,26 @@ class PayloadCollection < Array
   private
 
   def default_output(options)
-    message = options[:compact] ? '' : "#{HEADER_MESSAGE}\n"
+    message = options[:compact] ? '' : HEADER_MESSAGE
 
     message + map do |payload|
       payload.to_s(options)
     end.join("\n")
   end
 
-  def json_output(options = {})
+  def csv_output(options)
+    csv_options = {}
+    csv_options[:headers] = true unless options[:compact]
+
+    CSV.generate do |csv|
+      csv << CSV_HEADER unless options[:compact]
+      each do |payload|
+        csv << payload.to_csv
+      end
+    end
+  end
+
+  def json_output(options)
     output_hash = { payloads: map(&:to_hash) }
 
     return JSON.pretty_generate(output_hash) unless options[:compact]
