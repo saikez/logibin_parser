@@ -4,4 +4,5 @@ source 'https://rubygems.org'
 
 gem 'json'
 gem 'optparse'
+gem 'rspec'
 gem 'yaml'

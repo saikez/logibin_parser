@@ -12,7 +12,7 @@ class PayloadCollection < Array
   CSV_HEADER = ['Message Length', 'Sequence Number', 'Message'].freeze
 
   def <<(item)
-    raise ArgumentError "#{item} is not a Payload" unless item.is_a?(Payload)
+    raise ArgumentError, "#{item} is not a Payload" unless item.is_a?(Payload)
 
     super item
   end
