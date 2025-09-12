@@ -36,14 +36,6 @@ def run
     parser.separator ''
     parser.separator 'OPTIONS'
 
-    parser.on('-o', '--output FILE', 'File to output results to') do |output_file|
-      options[:output_file] = output_file
-    end
-
-    parser.on('-n', '--no-stdout', 'Disable printing results to STDOUT') do
-      options[:no_stdout] = true
-    end
-
     parser.on('-c', '--compact', 'Makes output compact to save space') do
       options[:compact] = true
     end
@@ -55,6 +47,14 @@ def run
       "Format of output. Valid options: #{FORMAT_OPTIONS}"
     ) do |output_format|
       options[:output_format] = output_format
+    end
+
+    parser.on('-n', '--no-stdout', 'Disable printing results to STDOUT') do
+      options[:no_stdout] = true
+    end
+
+    parser.on('-o', '--output FILE', 'File to output results to') do |output_file|
+      options[:output_file] = output_file
     end
 
     parser.on(
